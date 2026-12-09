@@ -2,6 +2,13 @@
 ## Scope
 - Applies to the full FSCR Fusion Implementation Skills Repository unless a nested `AGENTS.md` overrides it.
 
+<!-- UAE-LOCALIZATION:BEGIN (fork-specific; keep this block when merging upstream) -->
+## UAE HCM Localization Layer
+- This repository is a UAE-specific distribution of FSCR. For **any** HCM request concerning the United Arab Emirates (UAE, an emirate name, GPSSA/ADRPBF, WPS, gratuity/EOSB, MOHRE) or any project that has `decisions/ae-company-profile.json`, begin with `localizations/ae/skills/uae-hcm-router/SKILL.md`. It builds the UAE setup plan and then hands each step to the upstream skill named in the plan. Every upstream workflow, preview and approval gate below still applies.
+- Follow the router's working style: do not ask questions the UAE policy packs or company profile already answer, ask for the company profile once per project, and confirm the whole plan once rather than setting by setting.
+- Never weaken a UAE statutory minimum. The engine blocks any setting below the law.
+<!-- UAE-LOCALIZATION:END -->
+
 ## Repository Entry Point
 - For FSCR onboarding, a general overview or introduction, public OAuth client (Mobile Application) setup, `core/auth/fusionEnv.properties` guidance, and any login or authentication questions or issues, begin with `core/getting-started/onboarding/SKILL.md`.
 - Use onboarding's `references/iam-client-application-setup.md` for a guided journey with steps and diagrams to create the public client and populate the properties file. Use its `references/pkce-login-flow.md` for the Fusion environment enrollment overview, private trust policy, PKCE login, token acquisition, and troubleshooting.

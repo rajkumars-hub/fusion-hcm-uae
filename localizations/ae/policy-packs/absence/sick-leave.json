@@ -1,0 +1,290 @@
+{
+  "pack_id": "ae.absence.sick-leave",
+  "version": "1.0.0",
+  "title": "UAE Sick Leave",
+  "category": "absence",
+  "summary": "Qualification plan with the statutory 15 full / 30 half / 45 unpaid day bands, eligibility after probation, medical certificate, and the UAE social insurance payroll treatment.",
+  "intents": [
+    "sick leave",
+    "sickness",
+    "medical leave",
+    "illness"
+  ],
+  "depends_on_packs": [
+    "ae.foundation.enterprise",
+    "ae.foundation.working-time",
+    "ae.payroll.elements-and-balances"
+  ],
+  "legal_basis": [
+    {
+      "instrument": "Federal Decree-Law No. 33 of 2021",
+      "reference": "Article 31",
+      "summary": "After probation, up to 90 days of sick leave a year, continuous or intermittent: the first 15 days on full pay, the next 30 days on half pay, and the rest unpaid. No paid sick leave during probation. The worker must notify the employer within 3 days and provide a medical report. No pay is due for illness caused by the worker's own misconduct."
+    },
+    {
+      "instrument": "Oracle Administering Payroll for the United Arab Emirates",
+      "reference": "Social Insurance Contributions for Unpaid or Sick Leave",
+      "summary": "For sick leave the employee contribution uses actual pay and the employer contribution uses full pay. The sick leave absence element must use 'Select rate to determine absence deduction amount', and its Entitlement Result must feed the Sick Leave Amount balance (Net Pay, Subtract)."
+    }
+  ],
+  "statutory_rules": [
+    {
+      "id": "SL-01",
+      "rule": "Full-pay band must be at least 15 days.",
+      "check": {
+        "field": "full_pay_days",
+        "min": 15
+      }
+    },
+    {
+      "id": "SL-02",
+      "rule": "Half-pay band must be at least 30 days.",
+      "check": {
+        "field": "half_pay_days",
+        "min": 30
+      }
+    },
+    {
+      "id": "SL-03",
+      "rule": "Total sick leave allowed must be at least 90 days a year.",
+      "check": {
+        "field": "total_days",
+        "min": 90
+      }
+    },
+    {
+      "id": "SL-04",
+      "rule": "Medical certificate deadline must be at least 3 days.",
+      "check": {
+        "field": "certificate_due_days",
+        "min": 3
+      }
+    }
+  ],
+  "company_overrides": {
+    "full_pay_days": {
+      "label": "Days at full pay",
+      "default": 15,
+      "type": "number"
+    },
+    "half_pay_days": {
+      "label": "Days at half pay",
+      "default": 30,
+      "type": "number"
+    },
+    "total_days": {
+      "label": "Maximum sick days per year",
+      "default": 90,
+      "type": "number"
+    },
+    "certificate_due_days": {
+      "label": "Days to submit a medical certificate",
+      "default": 3,
+      "type": "number"
+    },
+    "plan_term": {
+      "label": "Sick leave year",
+      "default": "anniversary_year",
+      "allowed": [
+        "anniversary_year",
+        "rolling_backward_365",
+        "calendar_year"
+      ]
+    }
+  },
+  "configuration": [
+    {
+      "order": 10,
+      "step": "Create the probation-completed eligibility profile",
+      "upstream_skill": "hcm.benefits-configuration.benefits-eligibility.eligibility-profiles",
+      "object": "Eligibility Profile",
+      "name": "{profile.prefix} Probation Completed",
+      "values": [
+        {
+          "label": "Profile Usage",
+          "value": "Global",
+          "source": "best_practice"
+        },
+        {
+          "label": "Criteria",
+          "value": "Length of service is at least the probation period (derived factor: {profile.probation_months} months, at most 6 by law)",
+          "source": "statute"
+        }
+      ]
+    },
+    {
+      "order": 20,
+      "step": "Create the sick leave qualification plan",
+      "upstream_skill": "hcm.workforce-absence-management.absence.absence-plans",
+      "object": "absencePlans",
+      "name": "{profile.prefix} Sick Leave",
+      "values": [
+        {
+          "label": "Plan Type",
+          "value": "Qualification",
+          "source": "best_practice"
+        },
+        {
+          "label": "Legislation",
+          "value": "United Arab Emirates",
+          "source": "oracle_localization"
+        },
+        {
+          "label": "Legislative Data Group",
+          "value": "{profile.ldg_name}",
+          "source": "company_profile"
+        },
+        {
+          "label": "Effective Start Date",
+          "value": "{profile.setup_effective_date}",
+          "source": "company_profile"
+        },
+        {
+          "label": "Plan UOM",
+          "value": "Days",
+          "source": "best_practice"
+        },
+        {
+          "label": "Plan Term",
+          "value": "{derived.plan_term_text}",
+          "source": "statute",
+          "why": "Article 31 sets the 90 days per year of service, which an anniversary-year term follows most closely."
+        },
+        {
+          "label": "Eligibility Profile",
+          "value": "{profile.prefix} Probation Completed",
+          "source": "statute"
+        },
+        {
+          "label": "Entitlement Bands",
+          "value": "{derived.sick_bands}",
+          "source": "statute"
+        },
+        {
+          "label": "Entitlement Start",
+          "value": "Hire date (eligibility controls the probation rule)",
+          "source": "best_practice"
+        },
+        {
+          "label": "Transfer Absence Payment Information for Payroll Processing",
+          "value": "{profile.payroll_in_scope}",
+          "source": "best_practice"
+        },
+        {
+          "label": "Absence Payment Rate",
+          "value": "{profile.prefix} Absence Daily Rate (full wage x 12 / 365)",
+          "source": "best_practice",
+          "when": "profile.payroll_in_scope"
+        }
+      ]
+    },
+    {
+      "order": 30,
+      "step": "Create the medical certificate requirement",
+      "upstream_skill": "hcm.workforce-absence-management.absences-additional.absence-certifications",
+      "object": "absenceCertifications",
+      "name": "{profile.prefix} Medical Certificate",
+      "values": [
+        {
+          "label": "Type",
+          "value": "Documentation",
+          "source": "statute"
+        },
+        {
+          "label": "Due",
+          "value": "{override.certificate_due_days} days after absence start",
+          "source": "statute"
+        },
+        {
+          "label": "Action if overdue",
+          "value": "Notify manager and HR (pay continues until HR decides)",
+          "source": "best_practice",
+          "why": "Avoids underpaying a worker automatically because a document arrives late."
+        }
+      ]
+    },
+    {
+      "order": 40,
+      "step": "Create the sick leave absence type",
+      "upstream_skill": "hcm.workforce-absence-management.absence.absence-types",
+      "object": "absenceTypes",
+      "name": "{profile.prefix} Sick Leave",
+      "values": [
+        {
+          "label": "Legislation",
+          "value": "United Arab Emirates",
+          "source": "oracle_localization"
+        },
+        {
+          "label": "Pattern",
+          "value": "Illness or injury",
+          "source": "best_practice"
+        },
+        {
+          "label": "UOM",
+          "value": "Days",
+          "source": "best_practice"
+        },
+        {
+          "label": "Duration calculation",
+          "value": "Calendar days",
+          "source": "statute",
+          "why": "Statutory sick bands count consecutive days of illness, including rest days."
+        },
+        {
+          "label": "Associated plan",
+          "value": "{profile.prefix} Sick Leave",
+          "source": "best_practice"
+        },
+        {
+          "label": "Certification",
+          "value": "{profile.prefix} Medical Certificate",
+          "source": "statute"
+        },
+        {
+          "label": "Late notification",
+          "value": "Allow late entry (worker notifies within 3 days)",
+          "source": "statute"
+        }
+      ]
+    },
+    {
+      "order": 15,
+      "step": "Create the sick leave absence element and balance feed",
+      "upstream_skill": "hcm.global-payroll.elements-earnings-and-deductions.elements",
+      "object": "Elements",
+      "when": "profile.payroll_in_scope",
+      "name": "{profile.prefix} Sick Leave",
+      "values": [
+        {
+          "label": "Primary Classification",
+          "value": "Absences",
+          "source": "oracle_localization"
+        },
+        {
+          "label": "Absence information to transfer",
+          "value": "Qualification plan entitlements",
+          "source": "oracle_localization"
+        },
+        {
+          "label": "Absence payment",
+          "value": "Select rate to determine absence deduction amount (reduce regular earnings by the unpaid portion)",
+          "source": "oracle_localization"
+        },
+        {
+          "label": "Balance feed",
+          "value": "Sick Leave Amount: <element> Entitlement Result, input Net Pay, Subtract",
+          "source": "oracle_localization",
+          "upstream_skill": "hcm.global-payroll.payroll-balances.balance-definitions"
+        }
+      ]
+    }
+  ],
+  "verify": [],
+  "post_load_checks": [
+    "A worker on probation cannot record paid sick leave.",
+    "A 50-day sickness gives 15 days at 100%, 30 days at 50% and 5 days unpaid.",
+    "A test payroll run shows the employee social insurance on actual pay and the employer social insurance on full pay."
+  ],
+  "derive": {}
+}

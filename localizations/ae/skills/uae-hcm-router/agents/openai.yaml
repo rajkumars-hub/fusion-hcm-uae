@@ -1,0 +1,4 @@
+interface:
+  display_name: "UAE HCM Implementation"
+  short_description: "Configure Oracle Fusion HCM for the UAE from plain-language requests"
+  default_prompt: "Use $uae-hcm-router to plan and load UAE HCM setup (absence, gratuity, pension, WPS) using UAE law and best practice, asking as little as possible."

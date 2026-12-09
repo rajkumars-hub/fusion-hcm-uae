@@ -1,0 +1,195 @@
+{
+  "pack_id": "ae.absence.other-leaves",
+  "version": "1.0.0",
+  "title": "UAE Unpaid, Study and Hajj Leave",
+  "category": "absence",
+  "summary": "Unpaid leave (which reduces gratuity service), statutory study leave, and optional Hajj leave.",
+  "intents": [
+    "unpaid leave",
+    "leave without pay",
+    "lwp",
+    "study leave",
+    "exam leave",
+    "hajj",
+    "hajj leave",
+    "pilgrimage"
+  ],
+  "depends_on_packs": [
+    "ae.foundation.enterprise",
+    "ae.foundation.working-time",
+    "ae.payroll.elements-and-balances"
+  ],
+  "legal_basis": [
+    {
+      "instrument": "Federal Decree-Law No. 33 of 2021",
+      "reference": "Article 32",
+      "summary": "10 working days of study leave a year for a worker with at least 2 years' service who studies at an accredited institution in the UAE. Unpaid leave is possible by agreement with the employer."
+    },
+    {
+      "instrument": "Federal Decree-Law No. 33 of 2021",
+      "reference": "Article 51",
+      "summary": "Unpaid absence days are not counted in the service period used for end-of-service gratuity."
+    },
+    {
+      "instrument": "Oracle Implementing Payroll for the United Arab Emirates",
+      "reference": "Gratuity Calculation for UAE",
+      "summary": "Create elements with the Unpaid Leave classification and attach them to the absence type. The days input value feeds the Leave Without Pay balance, which the gratuity formula uses."
+    }
+  ],
+  "statutory_rules": [
+    {
+      "id": "OL-01",
+      "rule": "Study leave must be at least 10 working days a year.",
+      "check": {
+        "field": "study_days",
+        "min": 10
+      }
+    },
+    {
+      "id": "OL-02",
+      "rule": "Study leave eligibility must not require more than 2 years' service.",
+      "check": {
+        "field": "study_min_service_years",
+        "max": 2
+      }
+    }
+  ],
+  "company_overrides": {
+    "study_days": {
+      "label": "Study leave (working days a year)",
+      "default": 10,
+      "type": "number"
+    },
+    "study_min_service_years": {
+      "label": "Service needed for study leave (years)",
+      "default": 2,
+      "type": "number"
+    },
+    "study_paid": {
+      "label": "Study leave is paid",
+      "default": true,
+      "type": "boolean"
+    },
+    "include_hajj": {
+      "label": "Include Hajj leave",
+      "default": true,
+      "type": "boolean"
+    },
+    "hajj_days": {
+      "label": "Hajj leave (days, once per employment)",
+      "default": 30,
+      "type": "number"
+    },
+    "hajj_paid": {
+      "label": "Hajj leave is paid",
+      "default": false,
+      "type": "boolean"
+    }
+  },
+  "configuration": [
+    {
+      "order": 20,
+      "step": "Create the unpaid leave absence type",
+      "upstream_skill": "hcm.workforce-absence-management.absence.absence-types",
+      "object": "absenceTypes",
+      "name": "{profile.prefix} Unpaid Leave",
+      "values": [
+        {
+          "label": "Legislation",
+          "value": "United Arab Emirates",
+          "source": "oracle_localization"
+        },
+        {
+          "label": "Pattern",
+          "value": "Generic absence",
+          "source": "best_practice"
+        },
+        {
+          "label": "Duration calculation",
+          "value": "Calendar days",
+          "source": "best_practice",
+          "why": "Gratuity excludes calendar days of unpaid absence."
+        },
+        {
+          "label": "Payroll",
+          "value": "{profile.prefix} Unpaid Leave element (through a no-entitlement plan)",
+          "source": "oracle_localization",
+          "when": "profile.payroll_in_scope"
+        },
+        {
+          "label": "Approval",
+          "value": "Line manager, then HR",
+          "source": "best_practice"
+        }
+      ]
+    },
+    {
+      "order": 30,
+      "step": "Create the study leave plan and type",
+      "upstream_skill": "hcm.workforce-absence-management.absence.absence-plans",
+      "object": "absencePlans",
+      "name": "{profile.prefix} Study Leave",
+      "values": [
+        {
+          "label": "Plan Type",
+          "value": "Accrual (front-loaded)",
+          "source": "best_practice"
+        },
+        {
+          "label": "Accrual",
+          "value": "{override.study_days} days at the start of each calendar year, no carryover",
+          "source": "statute"
+        },
+        {
+          "label": "Eligibility",
+          "value": "Length of service at least {override.study_min_service_years} years",
+          "source": "statute"
+        },
+        {
+          "label": "Absence type",
+          "value": "{profile.prefix} Study Leave (working days, proof of enrolment as attachment)",
+          "source": "statute"
+        },
+        {
+          "label": "Pay",
+          "value": "{derived.study_pay_text}",
+          "source": "best_practice"
+        }
+      ]
+    },
+    {
+      "order": 40,
+      "step": "Create the Hajj leave type",
+      "upstream_skill": "hcm.workforce-absence-management.absence.absence-types",
+      "object": "absenceTypes",
+      "when": "override.include_hajj",
+      "name": "{profile.prefix} Hajj Leave",
+      "values": [
+        {
+          "label": "Pattern",
+          "value": "Generic absence",
+          "source": "best_practice"
+        },
+        {
+          "label": "Maximum",
+          "value": "{override.hajj_days} days, once per employment",
+          "source": "best_practice"
+        },
+        {
+          "label": "Pay",
+          "value": "{derived.hajj_pay_text}",
+          "source": "best_practice"
+        }
+      ]
+    }
+  ],
+  "verify": [
+    "Decree-Law 33/2021 does not set pay for study leave. The default is paid. Confirm against the client's policy.",
+    "Hajj leave is not a stand-alone entitlement in Decree-Law 33/2021. The once-per-employment, 30-day unpaid default follows common practice. Confirm with the client."
+  ],
+  "post_load_checks": [
+    "After an approved 10-day unpaid absence and a payroll run, the Leave Without Pay balance increases by 10.",
+    "A worker with under 2 years' service has no study leave balance."
+  ],
+  "derive": {}
+}

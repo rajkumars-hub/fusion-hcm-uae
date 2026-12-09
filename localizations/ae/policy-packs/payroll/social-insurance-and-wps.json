@@ -1,0 +1,68 @@
+{
+  "pack_id": "ae.payroll.social-insurance-and-wps",
+  "version": "1.0.0",
+  "title": "UAE Social Insurance (GPSSA / ADRPBF / SSSF), Nafis, WPS and statutory reports",
+  "category": "payroll",
+  "applies_when": "profile.payroll_in_scope",
+  "summary": "Pension for UAE and GCC nationals through the Oracle-delivered fund rules, Nafis subsidy, WPS bank payment and Salary Information File, and the GPSSA/ADRPBF statutory reports.",
+  "intents": ["social insurance", "gpssa", "adrpbf", "adpf", "sssf", "pension", "nafis", "emirati", "gcc", "wps", "wage protection", "sif", "salary information file", "statutory report", "form 6", "form 7"],
+  "depends_on_packs": ["ae.foundation.enterprise", "ae.payroll.elements-and-balances"],
+  "legal_basis": [
+    {"instrument": "Oracle Administering Payroll for the United Arab Emirates", "reference": "Social Insurance Calculation for UAE", "summary": "There are three funds: GPSSA, ADRPBF and SSSF. Contributions apply to GCC citizens. Parameters are predefined in the legislative repository and cannot be modified during implementation. PSU-level overrides go through the Employer Social Insurance or Pension Fund card. The Employee Social Insurance or Pension Fund Details card captures citizenship, the exception type and unemployment insurance."},
+    {"instrument": "Oracle Administering Payroll for the United Arab Emirates", "reference": "Nafis Social Insurance Subsidy", "summary": "For UAE citizens in the private sector from 13 September 2021, registered with GPSSA or ADRPBF, with contributory salary below 20,000 AED. Uses the delivered Employee/Employer Nafis Social Insurance Subsidy information elements and the Date of Starting Private Sector Employment attribute."},
+    {"instrument": "Oracle Administering Payroll for the United Arab Emirates", "reference": "Statutory Reports for UAE", "summary": "Form 1, Form 6, Form 7, Monthly Contributions (Private/Government Sector), Wage Protection System: Salary Information File, IPE Consolidated Report, ADRPBF New Hire and Termination reports, and the Payroll Validation Report, which you run before the SIF."},
+    {"instrument": "Federal Decree-Law No. 57 of 2023 (Pensions and Social Security)", "reference": "GPSSA contribution rates", "summary": "New GPSSA rates apply to those registered from 31 October 2023. Oracle supports this in the delivered rules."}
+  ],
+  "statutory_rules": [],
+  "company_overrides": {
+    "payroll_frequency": {"label": "Payroll frequency", "default": "Monthly", "allowed": ["Monthly"]}
+  },
+  "configuration": [
+    {
+      "order": 10,
+      "step": "Create the UAE monthly payroll definition",
+      "upstream_skill": "hcm.global-payroll.payroll-definition-and-calendar.payroll-definitions",
+      "object": "PayrollDefinition",
+      "name": "{profile.prefix} Monthly Payroll",
+      "values": [
+        {"label": "Legislative Data Group", "value": "{profile.ldg_name}", "source": "company_profile"},
+        {"label": "Period Type", "value": "Calendar Month", "source": "statute", "why": "WPS requires monthly salaries for monthly-paid workers."},
+        {"label": "Cut-off / Payslip / Payment dates", "value": "Payment date: {profile.payday}", "source": "best_practice"}
+      ]
+    },
+    {
+      "order": 20,
+      "step": "Create the WPS organization payment method",
+      "upstream_skill": "hcm.global-payroll.payroll-payments-and-payslip.organization-payment-methods",
+      "object": "OrganizationPaymentMethod",
+      "name": "{profile.prefix} WPS Bank Transfer",
+      "values": [
+        {"label": "Payment Type", "value": "Electronic funds transfer (EFT)", "source": "oracle_localization"},
+        {"label": "Currency", "value": "AED", "source": "oracle_localization"},
+        {"label": "Source bank account", "value": "Employer WPS account per legal employer (bank account details are entered by the client in Fusion, not stored in this repo)", "source": "company_profile"}
+      ]
+    },
+    {
+      "order": 30,
+      "step": "Prepare employee social insurance card defaults",
+      "upstream_skill": "hcm.global-payroll.payroll-organization-cards.legal-entity-calculation-cards",
+      "object": "CalculationCard",
+      "repeat_for": "profile.legal_employers",
+      "name": "{item.name} - social insurance PSU settings",
+      "values": [
+        {"label": "Social Insurance Fund Type", "value": "{item.social_insurance_fund}", "source": "derived"},
+        {"label": "Rates", "value": "Oracle-delivered for the fund and sector. Override only for a documented fund circular, and also update the GCC IPE value definitions as the guide requires.", "source": "oracle_localization"},
+        {"label": "GCC conversion rates", "value": "Set up daily currency conversion rates for BHD, KWD, OMR, SAR and QAR before the first GCC payroll", "source": "oracle_localization"}
+      ]
+    }
+  ],
+  "verify": [
+    "Run the Payroll Validation Report before every Salary Information File and fix missing statutory data first.",
+    "Confirm the employer's WPS agent (bank or exchange house) file specification and routing codes with the bank before parallel runs."
+  ],
+  "post_load_checks": [
+    "QuickPay for an Emirati (GPSSA, private) and a non-national: the Emirati gets SI deductions and no gratuity accrual; the non-national gets gratuity accrual and no SI.",
+    "A test SIF generates for the PSU with the MOHRE establishment number populated."
+  ],
+  "derive": {}
+}

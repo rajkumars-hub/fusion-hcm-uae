@@ -1,0 +1,20 @@
+# UAE-LOCALIZATION: CI for the UAE HCM localization layer.
+name: UAE layer checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate policy packs against upstream skills
+        run: python3 localizations/ae/scripts/uae_hcm.py validate
+      - name: Unit tests
+        run: python3 -m unittest discover -s localizations/ae/tests -v

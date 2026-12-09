@@ -1,0 +1,227 @@
+{
+  "pack_id": "ae.absence.maternity-leave",
+  "version": "1.0.0",
+  "title": "UAE Maternity Leave",
+  "category": "absence",
+  "summary": "Statutory 60-day maternity leave (45 full pay + 15 half pay), plus the unpaid illness extension and the extension for a sick or disabled child.",
+  "intents": [
+    "maternity",
+    "maternity leave",
+    "pregnancy",
+    "childbirth"
+  ],
+  "depends_on_packs": [
+    "ae.foundation.enterprise",
+    "ae.foundation.working-time",
+    "ae.payroll.elements-and-balances"
+  ],
+  "legal_basis": [
+    {
+      "instrument": "Federal Decree-Law No. 33 of 2021",
+      "reference": "Article 30",
+      "summary": "60 days of maternity leave: 45 on full pay and 15 on half pay. It can start from the last day of the month before the expected delivery date. Up to 45 more days unpaid, continuous or intermittent, for illness caused by pregnancy or delivery. Up to 30 more days on full pay if the newborn is sick or disabled, renewable for 30 unpaid days. Also applies after a stillbirth or a newborn's death. One paid hour a day for nursing for 6 months after delivery."
+    }
+  ],
+  "statutory_rules": [
+    {
+      "id": "ML-01",
+      "rule": "Full-pay maternity days must be at least 45.",
+      "check": {
+        "field": "full_pay_days",
+        "min": 45
+      }
+    },
+    {
+      "id": "ML-02",
+      "rule": "Half-pay maternity days must be at least 15.",
+      "check": {
+        "field": "half_pay_days",
+        "min": 15
+      }
+    }
+  ],
+  "company_overrides": {
+    "full_pay_days": {
+      "label": "Days at full pay",
+      "default": 45,
+      "type": "number"
+    },
+    "half_pay_days": {
+      "label": "Days at half pay",
+      "default": 15,
+      "type": "number"
+    }
+  },
+  "configuration": [
+    {
+      "order": 10,
+      "step": "Create the maternity qualification plan",
+      "upstream_skill": "hcm.workforce-absence-management.absence.absence-plans",
+      "object": "absencePlans",
+      "name": "{profile.prefix} Maternity Leave",
+      "values": [
+        {
+          "label": "Plan Type",
+          "value": "Qualification",
+          "source": "best_practice"
+        },
+        {
+          "label": "Legislation",
+          "value": "United Arab Emirates",
+          "source": "oracle_localization"
+        },
+        {
+          "label": "Legislative Data Group",
+          "value": "{profile.ldg_name}",
+          "source": "company_profile"
+        },
+        {
+          "label": "Effective Start Date",
+          "value": "{profile.setup_effective_date}",
+          "source": "company_profile"
+        },
+        {
+          "label": "Plan UOM",
+          "value": "Days",
+          "source": "best_practice"
+        },
+        {
+          "label": "Plan Term",
+          "value": "Absence duration (each childbirth is its own term)",
+          "source": "statute"
+        },
+        {
+          "label": "Entitlement Bands",
+          "value": "Band 1: {override.full_pay_days} days at 100%; Band 2: {override.half_pay_days} days at 50%",
+          "source": "statute"
+        },
+        {
+          "label": "Eligibility",
+          "value": "All female employees, with no minimum service",
+          "source": "statute"
+        },
+        {
+          "label": "Transfer Absence Payment Information for Payroll Processing",
+          "value": "{profile.payroll_in_scope}",
+          "source": "best_practice"
+        }
+      ]
+    },
+    {
+      "order": 20,
+      "step": "Create the maternity absence type",
+      "upstream_skill": "hcm.workforce-absence-management.absence.absence-types",
+      "object": "absenceTypes",
+      "name": "{profile.prefix} Maternity Leave",
+      "values": [
+        {
+          "label": "Pattern",
+          "value": "Childbirth or placement",
+          "source": "best_practice"
+        },
+        {
+          "label": "Duration calculation",
+          "value": "Calendar days",
+          "source": "statute"
+        },
+        {
+          "label": "Associated plan",
+          "value": "{profile.prefix} Maternity Leave",
+          "source": "best_practice"
+        },
+        {
+          "label": "Earliest start",
+          "value": "Last day of the month before the expected delivery date",
+          "source": "statute"
+        }
+      ]
+    },
+    {
+      "order": 30,
+      "step": "Create the unpaid maternity illness extension",
+      "upstream_skill": "hcm.workforce-absence-management.absence.absence-types",
+      "object": "absenceTypes",
+      "name": "{profile.prefix} Maternity Extension - Illness (Unpaid)",
+      "values": [
+        {
+          "label": "Pattern",
+          "value": "Generic absence",
+          "source": "best_practice"
+        },
+        {
+          "label": "Maximum duration",
+          "value": "45 days per childbirth, continuous or intermittent",
+          "source": "statute"
+        },
+        {
+          "label": "Payroll",
+          "value": "Unpaid Leave element (feeds Leave Without Pay)",
+          "source": "oracle_localization",
+          "when": "profile.payroll_in_scope"
+        },
+        {
+          "label": "Certification",
+          "value": "Medical report (attachment required)",
+          "source": "statute"
+        }
+      ]
+    },
+    {
+      "order": 40,
+      "step": "Create the sick or disabled child extension",
+      "upstream_skill": "hcm.workforce-absence-management.absence.absence-types",
+      "object": "absenceTypes",
+      "name": "{profile.prefix} Maternity Extension - Child Care",
+      "values": [
+        {
+          "label": "Pattern",
+          "value": "Generic absence",
+          "source": "best_practice"
+        },
+        {
+          "label": "Entitlement",
+          "value": "30 days at full pay, then a renewable 30 days unpaid",
+          "source": "statute"
+        },
+        {
+          "label": "Certification",
+          "value": "Medical report for the child",
+          "source": "statute"
+        }
+      ]
+    },
+    {
+      "order": 5,
+      "step": "Create the maternity absence element",
+      "upstream_skill": "hcm.global-payroll.elements-earnings-and-deductions.elements",
+      "object": "Elements",
+      "when": "profile.payroll_in_scope",
+      "name": "{profile.prefix} Maternity Leave",
+      "values": [
+        {
+          "label": "Primary Classification",
+          "value": "Absences",
+          "source": "oracle_localization"
+        },
+        {
+          "label": "Absence information to transfer",
+          "value": "Qualification plan entitlements",
+          "source": "oracle_localization"
+        },
+        {
+          "label": "Absence payment",
+          "value": "Select rate to determine absence deduction amount (reduce regular earnings by the half-pay portion)",
+          "source": "oracle_localization"
+        }
+      ]
+    }
+  ],
+  "verify": [
+    "The nursing hour (1 hour a day for 6 months) is a working-time rule, not an absence plan. Configure it in Time and Labor or a schedule.",
+    "Federal and emirate government entities follow their own HR laws, which give longer maternity leave. This pack is for private-sector employers under Decree-Law 33/2021."
+  ],
+  "post_load_checks": [
+    "A 60-day maternity absence gives 45 days at 100% and 15 days at 50%."
+  ],
+  "derive": {}
+}

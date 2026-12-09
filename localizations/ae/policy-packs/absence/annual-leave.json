@@ -1,0 +1,356 @@
+{
+  "pack_id": "ae.absence.annual-leave",
+  "version": "1.0.0",
+  "title": "UAE Annual Leave",
+  "category": "absence",
+  "summary": "Accrual plan and absence type for statutory annual leave: 30 days a year, carry-forward, payment for unused leave on termination, and leave liability for payroll.",
+  "intents": [
+    "annual leave",
+    "vacation",
+    "annual vacation",
+    "paid leave",
+    "holiday leave",
+    "leave accrual"
+  ],
+  "depends_on_packs": [
+    "ae.foundation.enterprise",
+    "ae.foundation.working-time",
+    "ae.payroll.elements-and-balances"
+  ],
+  "legal_basis": [
+    {
+      "instrument": "Federal Decree-Law No. 33 of 2021",
+      "reference": "Article 29",
+      "summary": "30 days of paid annual leave for each year of service. 2 days a month once service exceeds 6 months but is under 1 year. On termination, leave for the part year is proportional. Unused leave is carried forward or paid out under the Implementing Regulation and company rules, and payment in lieu at end of service is calculated on the basic wage."
+    },
+    {
+      "instrument": "Cabinet Resolution No. 1 of 2022 (Implementing Regulation)",
+      "reference": "Annual leave provisions",
+      "summary": "Rules on scheduling, carry-forward with employer agreement, and cash in lieu of leave."
+    }
+  ],
+  "statutory_rules": [
+    {
+      "id": "AL-01",
+      "rule": "Full-year entitlement must be at least 30 days.",
+      "check": {
+        "field": "annual_entitlement_days",
+        "min": 30
+      }
+    },
+    {
+      "id": "AL-02",
+      "rule": "Employees with more than 6 months' service must be able to take leave, so the vesting/waiting period must not exceed 6 months.",
+      "check": {
+        "field": "vesting_months",
+        "max": 6
+      }
+    },
+    {
+      "id": "AL-03",
+      "rule": "Unused accrued leave is paid on termination, so final disbursement must be enabled.",
+      "check": {
+        "field": "pay_out_on_termination",
+        "equals": true
+      }
+    },
+    {
+      "id": "AL-04",
+      "rule": "Statutory leave must not be forfeited automatically, so carried-forward days must not expire in under 12 months.",
+      "check": {
+        "field": "carryover_expiry_months",
+        "min_or_zero": 12
+      }
+    }
+  ],
+  "company_overrides": {
+    "annual_entitlement_days": {
+      "label": "Annual entitlement (days)",
+      "default": 30,
+      "type": "number"
+    },
+    "accrual_basis": {
+      "label": "Accrual approach",
+      "default": "monthly_from_hire",
+      "allowed": [
+        "monthly_from_hire",
+        "statutory_banding"
+      ],
+      "help": "monthly_from_hire accrues 2.5 days a month from day one (30 a year), which is never less than the law gives. statutory_banding accrues 2 days a month in months 7-12, then 30 a year."
+    },
+    "duration_basis": {
+      "label": "How leave days are counted",
+      "default": "working_days_excluding_public_holidays",
+      "allowed": [
+        "working_days_excluding_public_holidays",
+        "calendar_days"
+      ]
+    },
+    "vesting_months": {
+      "label": "Months before leave can be taken",
+      "default": 6,
+      "type": "number"
+    },
+    "carryover_max_days": {
+      "label": "Maximum days carried into next year (0 = no limit)",
+      "default": 30,
+      "type": "number"
+    },
+    "carryover_expiry_months": {
+      "label": "Months before carried-forward days expire (0 = never)",
+      "default": 0,
+      "type": "number"
+    },
+    "allow_negative_balance": {
+      "label": "Allow leave in advance (negative balance)",
+      "default": false,
+      "type": "boolean"
+    },
+    "pay_out_on_termination": {
+      "label": "Pay unused leave on termination",
+      "default": true,
+      "type": "boolean"
+    },
+    "plan_term": {
+      "label": "Plan year",
+      "default": "calendar_year",
+      "allowed": [
+        "calendar_year",
+        "anniversary_year"
+      ]
+    }
+  },
+  "configuration": [
+    {
+      "order": 10,
+      "step": "Create the annual leave accrual plan",
+      "upstream_skill": "hcm.workforce-absence-management.absence.absence-plans",
+      "object": "absencePlans",
+      "name": "{profile.prefix} Annual Leave",
+      "values": [
+        {
+          "label": "Plan Type",
+          "value": "Accrual",
+          "source": "best_practice"
+        },
+        {
+          "label": "Legislation",
+          "value": "United Arab Emirates",
+          "source": "oracle_localization"
+        },
+        {
+          "label": "Legislative Data Group",
+          "value": "{profile.ldg_name}",
+          "source": "company_profile"
+        },
+        {
+          "label": "Effective Start Date",
+          "value": "{profile.setup_effective_date}",
+          "source": "company_profile",
+          "why": "An early setup date lets you convert historical balances and absences."
+        },
+        {
+          "label": "Plan UOM",
+          "value": "Days",
+          "source": "best_practice"
+        },
+        {
+          "label": "Status",
+          "value": "Active",
+          "source": "best_practice"
+        },
+        {
+          "label": "Plan Term",
+          "value": "{derived.plan_term_text}",
+          "source": "best_practice",
+          "why": "A calendar year gives one carry-forward date for everyone. Service-based entitlement still follows the hire date through accrual bands."
+        },
+        {
+          "label": "Accrual Method",
+          "value": "Incremental",
+          "source": "best_practice"
+        },
+        {
+          "label": "Balance Frequency Source",
+          "value": "Repeating period (monthly)",
+          "source": "best_practice",
+          "why": "Monthly accruals match the monthly WPS payroll and give accurate pro-rata balances for joiners and leavers."
+        },
+        {
+          "label": "Accrual Bands",
+          "value": "{derived.accrual_bands}",
+          "source": "statute"
+        },
+        {
+          "label": "Vesting Period",
+          "value": "{override.vesting_months} months",
+          "source": "statute"
+        },
+        {
+          "label": "Ceiling",
+          "value": "None (carryover limit controls the balance)",
+          "source": "best_practice"
+        },
+        {
+          "label": "Carryover Limit",
+          "value": "{derived.carryover_text}",
+          "source": "best_practice"
+        },
+        {
+          "label": "Carryover Expiration",
+          "value": "{derived.carryover_expiry_text}",
+          "source": "statute"
+        },
+        {
+          "label": "Allow Negative Balance",
+          "value": "{override.allow_negative_balance}",
+          "source": "best_practice"
+        },
+        {
+          "label": "Rounding Rule",
+          "value": "Standard rounding",
+          "source": "best_practice"
+        },
+        {
+          "label": "Rounding Precision",
+          "value": "2",
+          "source": "best_practice",
+          "why": "Half-day and 2.5-day monthly accruals need two decimal places."
+        },
+        {
+          "label": "Proration on Enrollment and Termination",
+          "value": "Prorate by days in the accrual period",
+          "source": "statute"
+        },
+        {
+          "label": "Final Disbursement on Termination",
+          "value": "{override.pay_out_on_termination}",
+          "source": "statute"
+        },
+        {
+          "label": "Final Disbursement Rate",
+          "value": "{profile.prefix} Basic Daily Rate (basic salary x 12 / 365)",
+          "source": "statute",
+          "when": "profile.payroll_in_scope"
+        },
+        {
+          "label": "Liability Balance Calculation",
+          "value": "Enabled with rate {profile.prefix} Basic Daily Rate",
+          "source": "best_practice",
+          "when": "profile.payroll_in_scope",
+          "why": "Provides the monthly leave-salary provision that UAE finance teams usually book."
+        },
+        {
+          "label": "Transfer Absence Payment Information for Payroll Processing",
+          "value": "{profile.payroll_in_scope}",
+          "source": "best_practice"
+        },
+        {
+          "label": "Worker Balance Display / Manager Balance Display",
+          "value": "Display",
+          "source": "best_practice"
+        }
+      ]
+    },
+    {
+      "order": 20,
+      "step": "Create the annual leave absence type",
+      "upstream_skill": "hcm.workforce-absence-management.absence.absence-types",
+      "object": "absenceTypes",
+      "name": "{profile.prefix} Annual Leave",
+      "values": [
+        {
+          "label": "Legislation",
+          "value": "United Arab Emirates",
+          "source": "oracle_localization"
+        },
+        {
+          "label": "Pattern",
+          "value": "Generic absence",
+          "source": "best_practice"
+        },
+        {
+          "label": "UOM",
+          "value": "Days",
+          "source": "best_practice"
+        },
+        {
+          "label": "Duration calculation",
+          "value": "{derived.duration_text}",
+          "source": "best_practice"
+        },
+        {
+          "label": "Associated plan",
+          "value": "{profile.prefix} Annual Leave (priority 1)",
+          "source": "best_practice"
+        },
+        {
+          "label": "Balance validation",
+          "value": "Stop the request when the balance would go negative",
+          "source": "best_practice"
+        },
+        {
+          "label": "Approval",
+          "value": "Line manager",
+          "source": "best_practice"
+        },
+        {
+          "label": "Employee self-service",
+          "value": "Enabled with balance projection",
+          "source": "best_practice"
+        }
+      ]
+    },
+    {
+      "order": 5,
+      "step": "Create the absence element for annual leave",
+      "upstream_skill": "hcm.global-payroll.elements-earnings-and-deductions.elements",
+      "object": "Elements",
+      "when": "profile.payroll_in_scope",
+      "name": "{profile.prefix} Annual Leave",
+      "values": [
+        {
+          "label": "Primary Classification",
+          "value": "Absences",
+          "source": "oracle_localization"
+        },
+        {
+          "label": "Absence information to transfer",
+          "value": "Accrual balances and absences",
+          "source": "oracle_localization"
+        },
+        {
+          "label": "Calculate absence liability",
+          "value": "Yes",
+          "source": "best_practice"
+        },
+        {
+          "label": "Payment for unused balance at termination (final disbursement)",
+          "value": "Yes",
+          "source": "statute"
+        },
+        {
+          "label": "Absence payment",
+          "value": "None: salary continues unchanged during annual leave",
+          "source": "best_practice",
+          "why": "Annual leave is fully paid, so the regular salary is not reduced and no separate payment is needed."
+        }
+      ]
+    }
+  ],
+  "verify": [
+    "Article 29 does not say whether official holidays inside an annual leave period count as leave days. The default excludes them, which favours the worker. Confirm with the client's legal adviser.",
+    "Cash in lieu of carried-forward leave during employment (not at termination) is allowed only under the Implementing Regulation's conditions. Leave it disabled unless the client's policy covers it."
+  ],
+  "post_load_checks": [
+    "A new hire's projected balance at 12 months of service is at least 30 days (or at least 24 days under statutory banding).",
+    "Requests before the vesting period ends are blocked.",
+    "Terminating a test worker with a positive balance creates a final disbursement entry valued at the basic daily rate."
+  ],
+  "derive": {
+    "accrual_bands": {
+      "monthly_from_hire": "0+ months of service: 30 days a year, accrued monthly (2.5 days a month)",
+      "statutory_banding": "0-6 months: 0 days; 6-12 months: 2 days a month; 12+ months: 30 days a year (2.5 days a month)"
+    }
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "pack_id": "ae.foundation.working-time",
+  "version": "1.0.0",
+  "title": "UAE working week, schedules and public holidays",
+  "category": "foundation",
+  "summary": "Work pattern and schedule for the UAE working week, plus a public-holiday calendar that absence durations exclude.",
+  "intents": [
+    "work schedule",
+    "working hours",
+    "public holiday",
+    "holiday calendar",
+    "weekend",
+    "ramadan",
+    "work pattern"
+  ],
+  "depends_on_packs": [
+    "ae.foundation.enterprise"
+  ],
+  "legal_basis": [
+    {
+      "instrument": "Federal Decree-Law No. 33 of 2021",
+      "reference": "Article 17",
+      "summary": "Normal working hours are at most 8 hours a day and 48 hours a week. Hours are reduced during Ramadan as set by the Implementing Regulation."
+    },
+    {
+      "instrument": "Federal Decree-Law No. 33 of 2021",
+      "reference": "Article 21",
+      "summary": "Workers are entitled to at least one paid weekly rest day."
+    },
+    {
+      "instrument": "Federal Decree-Law No. 33 of 2021",
+      "reference": "Article 28",
+      "summary": "Workers get paid leave on official holidays set by Cabinet resolution. Work on a holiday earns a substitute rest day or holiday pay plus a supplement."
+    }
+  ],
+  "statutory_rules": [
+    {
+      "id": "WT-01",
+      "rule": "Standard daily hours must not exceed 8.",
+      "check": {
+        "field": "standard_working_hours_per_day",
+        "max": 8
+      }
+    },
+    {
+      "id": "WT-02",
+      "rule": "Standard weekly hours must not exceed 48.",
+      "check": {
+        "field": "standard_working_hours_per_week",
+        "max": 48
+      }
+    }
+  ],
+  "company_overrides": {},
+  "configuration": [
+    {
+      "order": 10,
+      "step": "Create the UAE work pattern template",
+      "upstream_skill": "hcm.workforce-scheduling-management.wfm-common.work-pattern-templates",
+      "object": "workPatternTemplates",
+      "name": "{profile.prefix} Standard Week",
+      "values": [
+        {
+          "label": "Working days",
+          "value": "{profile.working_days}",
+          "source": "company_profile",
+          "why": "Monday to Friday matches the federal working week adopted in January 2022."
+        },
+        {
+          "label": "Hours per day",
+          "value": "{profile.standard_working_hours_per_day}",
+          "source": "company_profile"
+        },
+        {
+          "label": "Weekly rest days",
+          "value": "{profile.weekend_days}",
+          "source": "company_profile"
+        }
+      ]
+    },
+    {
+      "order": 20,
+      "step": "Load the UAE official holidays (current and next year)",
+      "upstream_skill": "hcm.workforce-scheduling-management.wfm-common.manage-calendar-events",
+      "object": "Calendar Events",
+      "name": "{profile.prefix} UAE Public Holidays",
+      "values": [
+        {
+          "label": "Category",
+          "value": "Public Holiday",
+          "source": "best_practice"
+        },
+        {
+          "label": "Coverage",
+          "value": "United Arab Emirates (country-level geography hierarchy)",
+          "source": "best_practice"
+        },
+        {
+          "label": "Holiday dates",
+          "value": "{profile.holiday_year} and the following year, as published by Cabinet resolution",
+          "source": "statute",
+          "why": "Islamic holidays depend on moon sighting, so dates are confirmed each year and never hard-coded."
+        }
+      ]
+    }
+  ],
+  "verify": [
+    "Load holiday dates from the official Cabinet / MOHRE announcement for each year. Update moon-sighting dates when they are confirmed.",
+    "Ramadan reduced hours are normally handled with a temporary schedule assignment or time rule. Confirm the Ramadan hours approach with the client each year."
+  ],
+  "post_load_checks": [
+    "Work pattern exists with the profile working days.",
+    "Public holiday calendar events exist and resolve for a UAE work location."
+  ]
+}

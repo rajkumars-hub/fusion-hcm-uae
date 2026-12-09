@@ -1,0 +1,20 @@
+{
+  "_comment": "Defaults for every UAE company profile. Projects store only what differs, in project/<id>/decisions/ae-company-profile.json. No credentials, bank account numbers or personal data belong here.",
+  "schema": "ae-company-profile/1",
+  "prefix": "AE",
+  "ldg_name": "AE LDG",
+  "payroll_in_scope": true,
+  "country_extension": "Payroll",
+  "setup_effective_date": "1951-01-01",
+  "working_days": "Monday to Friday",
+  "weekend_days": "Saturday, Sunday",
+  "standard_working_hours_per_day": 8,
+  "standard_working_hours_per_week": 40,
+  "probation_months": 6,
+  "holiday_year": null,
+  "payday": "last working day of the month",
+  "gratuity_calculation_basis": "Actual (365 days)",
+  "cost_allocation_structure": "",
+  "legal_employers": [],
+  "overrides": {}
+}

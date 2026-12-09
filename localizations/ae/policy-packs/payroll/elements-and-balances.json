@@ -1,0 +1,126 @@
+{
+  "pack_id": "ae.payroll.elements-and-balances",
+  "version": "1.0.0",
+  "title": "UAE pay elements, absence rates and balance feeds",
+  "category": "payroll",
+  "applies_when": "profile.payroll_in_scope",
+  "summary": "Basic, housing and transport earnings built with the UAE element template; daily rates for absence pay and payouts; the Unpaid Leave element with its gratuity balance feeds; and eligibility for the UAE auto-indirect elements.",
+  "intents": ["element", "elements", "basic salary", "housing allowance", "transport allowance", "salary structure", "balance feed", "absence rate", "unpaid leave element"],
+  "depends_on_packs": ["ae.foundation.enterprise"],
+  "legal_basis": [
+    {"instrument": "Oracle Implementing Payroll for the United Arab Emirates", "reference": "Element Templates for UAE", "summary": "The UAE template applies to Standard Earnings and Involuntary Deductions. Other Allowances secondary classifications (Housing Allowance, Transport Allowance and others) create UAE-specific allowances. The Unpaid Leave secondary classification creates the UAE-specific element. Subject to Social Insurance and Subject to Unpaid Leave subclassifications default for Standard Earnings and Information elements."},
+    {"instrument": "Oracle Implementing Payroll for the United Arab Emirates", "reference": "Auto Indirect Elements and Creation of Element Eligibility", "summary": "UAE auto-indirect elements trigger social insurance and gratuity once person cards are assigned. Create their element eligibility once, before assigning any person calculation card."},
+    {"instrument": "Federal Decree-Law No. 33 of 2021", "reference": "Articles 29 and 51", "summary": "Payment in lieu of leave at end of service and gratuity are calculated on the basic wage."}
+  ],
+  "statutory_rules": [],
+  "company_overrides": {
+    "housing_allowance": {"label": "Create a Housing Allowance element", "default": true, "type": "boolean"},
+    "transport_allowance": {"label": "Create a Transport Allowance element", "default": true, "type": "boolean"},
+    "daily_rate_divisor": {"label": "Days used to convert annual salary to a daily rate", "default": 365, "allowed": [365, 360]}
+  },
+  "configuration": [
+    {
+      "order": 10,
+      "step": "Create the basic salary element",
+      "upstream_skill": "hcm.global-payroll.elements-earnings-and-deductions.elements",
+      "object": "Elements",
+      "name": "{profile.prefix} Basic Salary",
+      "values": [
+        {"label": "Primary Classification", "value": "Standard Earnings", "source": "oracle_localization"},
+        {"label": "Subclassifications", "value": "Subject to Social Insurance, Subject to Unpaid Leave (defaulted)", "source": "oracle_localization"},
+        {"label": "Salary basis link", "value": "Yes: used as the salary element", "source": "best_practice"}
+      ]
+    },
+    {
+      "order": 20,
+      "step": "Create the housing allowance element",
+      "upstream_skill": "hcm.global-payroll.elements-earnings-and-deductions.elements",
+      "object": "Elements",
+      "when": "override.housing_allowance",
+      "name": "{profile.prefix} Housing Allowance",
+      "values": [
+        {"label": "Primary Classification", "value": "Standard Earnings", "source": "oracle_localization"},
+        {"label": "Secondary Classification", "value": "Housing Allowance", "source": "oracle_localization", "why": "Uses the UAE allowance rules (grade and marital-status rates, minimum and maximum)."}
+      ]
+    },
+    {
+      "order": 30,
+      "step": "Create the transport allowance element",
+      "upstream_skill": "hcm.global-payroll.elements-earnings-and-deductions.elements",
+      "object": "Elements",
+      "when": "override.transport_allowance",
+      "name": "{profile.prefix} Transport Allowance",
+      "values": [
+        {"label": "Primary Classification", "value": "Standard Earnings", "source": "oracle_localization"},
+        {"label": "Secondary Classification", "value": "Transport Allowance", "source": "oracle_localization"}
+      ]
+    },
+    {
+      "order": 40,
+      "step": "Create the basic daily rate (leave payout and liability)",
+      "upstream_skill": "hcm.global-payroll.payroll-rates-and-values.rate-definitions",
+      "object": "RateDefinitionV2",
+      "name": "{profile.prefix} Basic Daily Rate",
+      "values": [
+        {"label": "Category", "value": "Derived rate", "source": "best_practice"},
+        {"label": "Contributor", "value": "{profile.prefix} Basic Salary", "source": "statute"},
+        {"label": "Periodicity", "value": "Daily, converted as annual / {override.daily_rate_divisor}", "source": "best_practice"}
+      ]
+    },
+    {
+      "order": 50,
+      "step": "Create the full-wage absence daily rate (paid absences)",
+      "upstream_skill": "hcm.global-payroll.payroll-rates-and-values.rate-definitions",
+      "object": "RateDefinitionV2",
+      "name": "{profile.prefix} Absence Daily Rate",
+      "values": [
+        {"label": "Category", "value": "Derived rate", "source": "best_practice"},
+        {"label": "Contributors", "value": "Balance Subject to Unpaid Leave (basic + allowances)", "source": "oracle_localization", "why": "Deductions for half-pay and unpaid days must remove the same earnings that the UAE unpaid-leave logic reduces."},
+        {"label": "Periodicity", "value": "Daily, converted as annual / {override.daily_rate_divisor}", "source": "best_practice"}
+      ]
+    },
+    {
+      "order": 60,
+      "step": "Create the Unpaid Leave element",
+      "upstream_skill": "hcm.global-payroll.elements-earnings-and-deductions.elements",
+      "object": "Elements",
+      "name": "{profile.prefix} Unpaid Leave",
+      "values": [
+        {"label": "Primary Classification", "value": "Absences", "source": "oracle_localization"},
+        {"label": "Secondary Classification", "value": "Unpaid Leave", "source": "oracle_localization"},
+        {"label": "Absence payment", "value": "Select rate to determine absence deduction amount ({profile.prefix} Absence Daily Rate)", "source": "oracle_localization"}
+      ]
+    },
+    {
+      "order": 70,
+      "step": "Add the gratuity and social insurance balance feeds for unpaid leave",
+      "upstream_skill": "hcm.global-payroll.payroll-balances.balance-definitions",
+      "object": "Payroll Balance Definition",
+      "name": "Leave Without Pay / Leave Without Pay Amount",
+      "values": [
+        {"label": "Leave Without Pay", "value": "{profile.prefix} Unpaid Leave Entitlement Result, input Unit, Add", "source": "oracle_localization"},
+        {"label": "Leave Without Pay Amount", "value": "{profile.prefix} Unpaid Leave Entitlement Result, input Net Pay, Subtract", "source": "oracle_localization"}
+      ]
+    },
+    {
+      "order": 80,
+      "step": "Create element eligibility for the UAE auto-indirect elements",
+      "upstream_skill": "hcm.global-payroll.elements-earnings-and-deductions.elements",
+      "object": "Element Eligibility",
+      "name": "UAE social insurance and gratuity auto-indirect elements",
+      "values": [
+        {"label": "Elements", "value": "All UAE predefined auto-indirect elements for Social Insurance and Gratuity (listed in Oracle_Fusion_HRMS_UAE_Payroll_Data.xls on MOS)", "source": "oracle_localization"},
+        {"label": "Eligibility criteria", "value": "Open (all payroll relationships in {profile.ldg_name})", "source": "best_practice"},
+        {"label": "Timing", "value": "Before any person calculation card is created. This is a one-time task.", "source": "oracle_localization"}
+      ]
+    }
+  ],
+  "verify": [
+    "Get the exact auto-indirect element names from Oracle_Fusion_HRMS_UAE_Payroll_Data.xls (My Oracle Support) for the client's release."
+  ],
+  "post_load_checks": [
+    "Element eligibility exists for every UAE auto-indirect element before the first hire.",
+    "A QuickPay with 2 unpaid days reduces Subject to Unpaid Leave earnings by 2 x Absence Daily Rate and adds 2 to Leave Without Pay."
+  ],
+  "derive": {}
+}

@@ -1,0 +1,114 @@
+{
+  "pack_id": "ae.foundation.enterprise",
+  "version": "1.0.0",
+  "title": "UAE enterprise and legislation foundation",
+  "category": "foundation",
+  "summary": "Country extension, legislative data group, legal employer / payroll statutory unit, and the UAE PSU calculation cards that every UAE HCM setup depends on.",
+  "intents": ["enterprise", "legal employer", "legislative data group", "ldg", "foundation", "country extension", "psu", "legal entity"],
+  "depends_on_packs": [],
+  "legal_basis": [
+    {"instrument": "Oracle Implementing Payroll for the United Arab Emirates", "reference": "Setup Tasks for Implementing Payroll for UAE", "summary": "Select the Payroll country extension for UAE, define at least one LDG per country, designate the legal entity as legal employer and PSU, then complete legal entity HCM information and registrations."},
+    {"instrument": "Oracle Implementing Payroll for the United Arab Emirates", "reference": "Calculation Cards for UAE", "summary": "UAE predefines two PSU-level cards: Employer Social Insurance or Pension Fund Details, and Employer Gratuity Details."}
+  ],
+  "statutory_rules": [],
+  "company_overrides": {},
+  "configuration": [
+    {
+      "order": 10,
+      "step": "Select the UAE country extension",
+      "upstream_skill": "hcm.global-payroll.legislation-and-country-extension.features-by-country-or-territory",
+      "object": "Features by Country or Territory",
+      "name": "United Arab Emirates",
+      "values": [
+        {"label": "Country or Territory", "value": "United Arab Emirates (AE)", "source": "oracle_localization"},
+        {"label": "Product", "value": "{profile.country_extension}", "source": "company_profile", "why": "Payroll enables UAE element templates, automatic End of Service card creation, social insurance and gratuity calculations. Use Payroll Interface only when a third party runs payroll."}
+      ]
+    },
+    {
+      "order": 20,
+      "step": "Create the UAE legislative data group",
+      "upstream_skill": "hcm.global-human-resources.legal-and-legislative-organizations.manage-legislative-data-groups",
+      "object": "LegislativeDataGroup",
+      "name": "{profile.ldg_name}",
+      "values": [
+        {"label": "Name", "value": "{profile.ldg_name}", "source": "company_profile"},
+        {"label": "Country", "value": "United Arab Emirates", "source": "oracle_localization"},
+        {"label": "Currency", "value": "AED", "source": "oracle_localization"},
+        {"label": "Cost Allocation Structure", "value": "{profile.cost_allocation_structure}", "source": "company_profile", "optional": true}
+      ]
+    },
+    {
+      "order": 30,
+      "step": "Create each legal employer as a legal entity, legal employer and PSU",
+      "upstream_skill": "erp.financials.legal-structures.manage-legal-entity",
+      "object": "Legal Entity",
+      "repeat_for": "profile.legal_employers",
+      "name": "{item.name}",
+      "values": [
+        {"label": "Country", "value": "United Arab Emirates", "source": "oracle_localization"},
+        {"label": "Legal Employer", "value": "Yes", "source": "oracle_localization"},
+        {"label": "Payroll Statutory Unit", "value": "Yes", "source": "best_practice", "why": "UAE reports social insurance and WPS at legal-entity level, so the one-legal-employer-one-PSU model is the simplest compliant structure."},
+        {"label": "Emirate (legal address)", "value": "{item.emirate}", "source": "company_profile"}
+      ]
+    },
+    {
+      "order": 40,
+      "step": "Register each legal employer (MOHRE establishment, trade licence)",
+      "upstream_skill": "erp.financials.legal-structures.manage-legal-entity-registrations",
+      "object": "Legal Entity Registration",
+      "repeat_for": "profile.legal_employers",
+      "name": "{item.name}",
+      "values": [
+        {"label": "MOHRE establishment number", "value": "{item.mohre_establishment_id}", "source": "company_profile", "optional": true, "why": "Required on the WPS Salary Information File. Can be added later, before the first SIF run."},
+        {"label": "Trade licence number", "value": "{item.trade_licence_number}", "source": "company_profile", "optional": true}
+      ]
+    },
+    {
+      "order": 50,
+      "step": "Complete legal entity HCM information",
+      "upstream_skill": "hcm.global-human-resources.legal-and-legislative-organizations.manage-legal-entity-hcm-information",
+      "object": "Legal Entity HCM Information",
+      "repeat_for": "profile.legal_employers",
+      "name": "{item.name}",
+      "values": [
+        {"label": "Legislative Data Group", "value": "{profile.ldg_name}", "source": "company_profile"},
+        {"label": "Working Hours", "value": "{profile.standard_working_hours_per_week} per week", "source": "company_profile"}
+      ]
+    },
+    {
+      "order": 60,
+      "step": "Create the Employer Social Insurance or Pension Fund Details card",
+      "upstream_skill": "hcm.global-payroll.payroll-organization-cards.legal-entity-calculation-cards",
+      "object": "CalculationCard",
+      "when": "profile.payroll_in_scope",
+      "repeat_for": "profile.legal_employers",
+      "name": "{item.name} - Employer Social Insurance or Pension Fund Details",
+      "values": [
+        {"label": "Employer Sector", "value": "{item.sector}", "source": "company_profile"},
+        {"label": "Social Insurance Fund Type", "value": "{item.social_insurance_fund}", "source": "derived", "why": "Derived from emirate and sector: Abu Dhabi uses ADRPBF, Sharjah government uses SSSF, everyone else uses GPSSA. The fund type cannot change after payroll has run for the PSU."},
+        {"label": "Unemployment Insurance", "value": "{item.process_unemployment_insurance}", "source": "company_profile"}
+      ]
+    },
+    {
+      "order": 70,
+      "step": "Create the Employer Gratuity Details card",
+      "upstream_skill": "hcm.global-payroll.payroll-organization-cards.legal-entity-calculation-cards",
+      "object": "CalculationCard",
+      "when": "profile.payroll_in_scope",
+      "repeat_for": "profile.legal_employers",
+      "name": "{item.name} - Employer Gratuity Details",
+      "values": [
+        {"label": "Calculation Basis", "value": "{profile.gratuity_calculation_basis}", "source": "best_practice", "why": "Actual (365 days) follows the statutory daily-wage method. Fixed uses 360 days."},
+        {"label": "Salary Formula", "value": "{profile.prefix}_GRATUITY_SALARY (returns MONTHLY_SALARY = basic salary only)", "source": "statute", "why": "Article 51 bases gratuity on the last basic wage, so allowances are excluded."}
+      ]
+    }
+  ],
+  "verify": [
+    "Confirm the MOHRE establishment number field location in 'Implementing Global Human Resources for UAE' before the first WPS run."
+  ],
+  "post_load_checks": [
+    "LDG exists with country AE and currency AED.",
+    "Every legal employer is flagged as Legal Employer and PSU and linked to the UAE LDG.",
+    "Payroll in scope: both PSU calculation cards exist per legal employer, and the social insurance fund type matches the emirate rule."
+  ]
+}

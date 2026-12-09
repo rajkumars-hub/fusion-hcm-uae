@@ -1,0 +1,70 @@
+{
+  "pack_id": "ae.absence.family-leaves",
+  "version": "1.0.0",
+  "title": "UAE Parental and Bereavement Leave",
+  "category": "absence",
+  "summary": "Paid parental leave (5 working days within 6 months of birth) and paid bereavement leave (5 days for a spouse, 3 days for other close relatives).",
+  "intents": ["parental leave", "paternity", "paternity leave", "bereavement", "compassionate leave", "death leave", "family leave"],
+  "depends_on_packs": ["ae.foundation.enterprise", "ae.foundation.working-time"],
+  "legal_basis": [
+    {"instrument": "Federal Decree-Law No. 33 of 2021", "reference": "Article 32", "summary": "Paid bereavement leave: 5 days for the death of a spouse; 3 days for the death of a parent, child, sibling, grandchild or grandparent, starting from the date of death. Paid parental leave: 5 working days for either parent, continuous or intermittent, within 6 months of the child's birth."}
+  ],
+  "statutory_rules": [
+    {"id": "FL-01", "rule": "Parental leave must be at least 5 working days.", "check": {"field": "parental_days", "min": 5}},
+    {"id": "FL-02", "rule": "Spouse bereavement must be at least 5 days.", "check": {"field": "bereavement_spouse_days", "min": 5}},
+    {"id": "FL-03", "rule": "Other close-relative bereavement must be at least 3 days.", "check": {"field": "bereavement_relative_days", "min": 3}}
+  ],
+  "company_overrides": {
+    "parental_days": {"label": "Parental leave (working days)", "default": 5, "type": "number"},
+    "bereavement_spouse_days": {"label": "Bereavement - spouse (days)", "default": 5, "type": "number"},
+    "bereavement_relative_days": {"label": "Bereavement - other close relative (days)", "default": 3, "type": "number"}
+  },
+  "configuration": [
+    {
+      "order": 10,
+      "step": "Create the parental leave absence type",
+      "upstream_skill": "hcm.workforce-absence-management.absence.absence-types",
+      "object": "absenceTypes",
+      "name": "{profile.prefix} Parental Leave",
+      "values": [
+        {"label": "Legislation", "value": "United Arab Emirates", "source": "oracle_localization"},
+        {"label": "Pattern", "value": "Generic absence", "source": "best_practice"},
+        {"label": "UOM", "value": "Days", "source": "best_practice"},
+        {"label": "Duration calculation", "value": "Working days from the work schedule", "source": "statute"},
+        {"label": "Maximum per child", "value": "{override.parental_days} working days, taken within 6 months of the birth", "source": "statute"},
+        {"label": "Pay", "value": "Full pay (no payroll element needed)", "source": "statute"}
+      ]
+    },
+    {
+      "order": 20,
+      "step": "Create the bereavement absence reasons",
+      "upstream_skill": "hcm.workforce-absence-management.absence.absence-reasons",
+      "object": "absenceReasons",
+      "name": "{profile.prefix} Bereavement reasons",
+      "values": [
+        {"label": "Reason: Spouse", "value": "{override.bereavement_spouse_days} days", "source": "statute"},
+        {"label": "Reason: Parent, child, sibling, grandchild or grandparent", "value": "{override.bereavement_relative_days} days", "source": "statute"}
+      ]
+    },
+    {
+      "order": 30,
+      "step": "Create the bereavement absence type",
+      "upstream_skill": "hcm.workforce-absence-management.absence.absence-types",
+      "object": "absenceTypes",
+      "name": "{profile.prefix} Bereavement Leave",
+      "values": [
+        {"label": "Pattern", "value": "Generic absence", "source": "best_practice"},
+        {"label": "Duration calculation", "value": "Calendar days from the date of death", "source": "statute"},
+        {"label": "Reasons", "value": "{profile.prefix} Bereavement reasons (required)", "source": "best_practice"},
+        {"label": "Maximum duration", "value": "Validated per reason", "source": "statute"},
+        {"label": "Pay", "value": "Full pay (no payroll element needed)", "source": "statute"}
+      ]
+    }
+  ],
+  "verify": [],
+  "post_load_checks": [
+    "A spouse bereavement request longer than the statutory days is rejected or routed for exception approval.",
+    "Parental leave requested more than 6 months after the child's birth date is rejected."
+  ],
+  "derive": {}
+}

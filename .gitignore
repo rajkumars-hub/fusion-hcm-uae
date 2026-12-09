@@ -1,0 +1,19 @@
+# UAE-LOCALIZATION:BEGIN (fork-specific; keep this block when merging upstream)
+# Project workspaces hold client setup data and exports; keep them local (see AGENTS.md).
+project/*
+!project/README.md
+!project/_template/
+# Secrets and local runtime files
+.env
+.env.*
+*.pem
+*.key
+*.p12
+wallet/
+# Python / OS noise
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store
+# UAE-LOCALIZATION:END

@@ -1,0 +1,13 @@
+{
+  "schema": "ae-company-profile/1",
+  "prefix": "ACME",
+  "ldg_name": "ACME UAE LDG",
+  "legal_employers": [
+    {"name": "Acme Trading LLC", "emirate": "Dubai"},
+    {"name": "Acme Abu Dhabi LLC", "emirate": "Abu Dhabi"}
+  ],
+  "overrides": {
+    "ae.absence.annual-leave": {"carryover_max_days": 15},
+    "ae.absence.other-leaves": {"include_hajj": true}
+  }
+}

@@ -1,3 +1,11 @@
+<!-- UAE-LOCALIZATION:BEGIN (fork-specific; keep this block when merging upstream) -->
+> **UAE edition.** This repository is Oracle's FSCR with a UAE HCM localization layer in
+> [`localizations/ae/`](localizations/ae/README.md). Ask your AI assistant things like
+> *"Create annual leave absence setup"* and it configures the connected instance using
+> UAE labour law, Oracle's UAE localization and best practice, asking you as little as possible.
+> **Start here: [UAE quick start](localizations/ae/README.md).**
+<!-- UAE-LOCALIZATION:END -->
+
 # FSCR — Oracle Fusion Setup and Configuration Registry
 
 **FSCR helps customers, system integrators, and AI assistants turn Oracle Fusion
